@@ -54,25 +54,22 @@ async function upload(
   context: Context,
   input: Parameters<StoragePort['upload']>[0],
 ): ReturnType<StoragePort['upload']> {
-  const ready = readyContext(context);
-  if (!ready.ok) return ready;
-  const bucket = resolveBucket(ready.data.config, input.bucket);
-  if (!bucket.ok) return bucket;
-  const path = resolvePath(input.path);
-  if (!path.ok) return path;
+  const target = resolveTarget(context, input);
+  if (!target.ok) return target;
+  const [client, bucket, path] = target.data;
   try {
-    const result = await ready.data.client.storage.from(bucket.data).upload(path.data, input.body, {
+    const result = await client.storage.from(bucket).upload(path, input.body, {
       contentType: input.contentType,
       upsert: input.upsert,
       cacheControl: input.cacheControl,
     });
     if (result.error) return providerError('upload', result.error);
-    const publicUrl = getPublicUrl(ready.data.client, bucket.data, path.data);
+    const publicUrl = getPublicUrl(client, bucket, path);
     if (!publicUrl.ok) return publicUrl;
     return {
       ok: true,
       data: {
-        asset: { ...identity(input.storageId, bucket.data, path.data), publicUrl: publicUrl.data },
+        asset: { ...identity(input.storageId, bucket, path), publicUrl: publicUrl.data },
       },
     };
   } catch (error) {
@@ -85,14 +82,11 @@ async function remove(
   context: Context,
   input: Parameters<StoragePort['remove']>[0],
 ): ReturnType<StoragePort['remove']> {
-  const ready = readyContext(context);
-  if (!ready.ok) return ready;
-  const bucket = resolveBucket(ready.data.config, input.bucket);
-  if (!bucket.ok) return bucket;
-  const path = resolvePath(input.path);
-  if (!path.ok) return path;
+  const target = resolveTarget(context, input);
+  if (!target.ok) return target;
+  const [client, bucket, path] = target.data;
   try {
-    const { error } = await ready.data.client.storage.from(bucket.data).remove([path.data]);
+    const { error } = await client.storage.from(bucket).remove([path]);
     return error === null ? { ok: true } : providerError('remove', error);
   } catch (error) {
     return networkError(error);
@@ -135,20 +129,17 @@ async function resolve(
   context: Context,
   input: Parameters<StoragePort['resolve']>[0],
 ): ReturnType<StoragePort['resolve']> {
-  const ready = readyContext(context);
-  if (!ready.ok) return ready;
-  const bucket = resolveBucket(ready.data.config, input.bucket);
-  if (!bucket.ok) return bucket;
-  const path = resolvePath(input.path);
-  if (!path.ok) return path;
+  const target = resolveTarget(context, input);
+  if (!target.ok) return target;
+  const [client, bucket, path] = target.data;
   const access = input.access ?? 'signed';
   if (access === 'public') {
-    const url = getPublicUrl(ready.data.client, bucket.data, path.data);
+    const url = getPublicUrl(client, bucket, path);
     return url.ok
       ? {
           ok: true,
           data: {
-            asset: { ...identity(input.storageId, bucket.data, path.data), url: url.data, access },
+            asset: { ...identity(input.storageId, bucket, path), url: url.data, access },
           },
         }
       : url;
@@ -156,16 +147,14 @@ async function resolve(
   const expiry = normalizeExpiry(input.expiresInSeconds ?? DEFAULT_SIGNED_URL_EXPIRY_SECONDS);
   if (!expiry.ok) return expiry;
   try {
-    const result = await ready.data.client.storage
-      .from(bucket.data)
-      .createSignedUrl(path.data, expiry.data);
+    const result = await client.storage.from(bucket).createSignedUrl(path, expiry.data);
     if (result.error) return providerError('resolve', result.error);
     const url = readUrl(result, ['signedUrl', 'signedURL']);
     return url === null
       ? providerError('resolve', 'Supabase Storage returned an invalid signed URL response.')
       : {
           ok: true,
-          data: { asset: { ...identity(input.storageId, bucket.data, path.data), url, access } },
+          data: { asset: { ...identity(input.storageId, bucket, path), url, access } },
         };
   } catch (error) {
     return networkError(error);
@@ -187,6 +176,19 @@ function getPublicUrl(
   } catch (error) {
     return networkError(error);
   }
+}
+
+/*** Resolve the configured client with its validated bucket and normalized object path. */
+function resolveTarget(
+  context: Context,
+  input: { readonly bucket: string; readonly path: string },
+): StorageSuccess<readonly [SupabaseClient, string, string]> | StorageFailure {
+  const ready = readyContext(context);
+  if (!ready.ok) return ready;
+  const bucket = resolveBucket(ready.data.config, input.bucket);
+  if (!bucket.ok) return bucket;
+  const path = resolvePath(input.path);
+  return path.ok ? { ok: true, data: [ready.data.client, bucket.data, path.data] } : path;
 }
 
 /*** Return the validated Supabase client or its previously recorded configuration failure. */
