@@ -1,34 +1,34 @@
-import type { StoragePort } from '@ankhorage/storage';
+import type { MediaStorageAdapter } from '@ankhorage/contracts/storage';
 import { createClient } from '@supabase/supabase-js';
 
 import type { SupabaseStorageAdapterConfig } from '../../../types/supabaseStorage.js';
+import {
+  error,
+  isRecord,
+  networkError,
+  providerError,
+  type StorageFailure,
+  type StorageSuccess,
+} from './storageResult.js';
+import { type Config, normalizeConfig } from './supabaseStorageConfig.js';
 
 type SupabaseClient = ReturnType<typeof createClient>;
-type StorageFailure = Extract<Awaited<ReturnType<StoragePort['upload']>>, { readonly ok: false }>;
-interface StorageSuccess<T> {
-  readonly ok: true;
-  readonly data: T;
-}
-
 interface Context {
   readonly config: Config | null;
   readonly error: StorageFailure | null;
   readonly client: SupabaseClient | null;
 }
 
-interface Config {
-  readonly url: string;
-  readonly anonKey: string;
-  readonly bucket?: string;
-}
-
 const DEFAULT_SIGNED_URL_EXPIRY_SECONDS = 900;
 
-/*** Create the provider-neutral storage port implemented by Supabase Storage. */
-export function createSupabaseStorageAdapter(config: SupabaseStorageAdapterConfig): StoragePort {
+/*** Create the canonical media storage adapter implemented by Supabase Storage. */
+export function createSupabaseStorageAdapter(
+  config: SupabaseStorageAdapterConfig,
+): MediaStorageAdapter {
   const context = createContext(config);
   return {
     upload: (input) => upload(context, input),
+    publicUrl: (input) => publicUrl(context, input),
     remove: (input) => remove(context, input),
     list: (input) => list(context, input),
     resolve: (input) => resolve(context, input),
@@ -44,6 +44,9 @@ function createContext(input: SupabaseStorageAdapterConfig): Context {
         error: null,
         client: createClient(config.data.url, config.data.anonKey, {
           auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+          ...(config.data.accessToken === undefined
+            ? {}
+            : { accessToken: config.data.accessToken }),
         }),
       }
     : { config: null, error: config, client: null };
@@ -52,8 +55,8 @@ function createContext(input: SupabaseStorageAdapterConfig): Context {
 /*** Upload one object through the canonical storage upload operation. */
 async function upload(
   context: Context,
-  input: Parameters<StoragePort['upload']>[0],
-): ReturnType<StoragePort['upload']> {
+  input: Parameters<MediaStorageAdapter['upload']>[0],
+): ReturnType<MediaStorageAdapter['upload']> {
   const target = resolveTarget(context, input);
   if (!target.ok) return target;
   const [client, bucket, path] = target.data;
@@ -77,11 +80,23 @@ async function upload(
   }
 }
 
+/*** Resolve the stable public URL of one object through the canonical public URL operation. */
+function publicUrl(
+  context: Context,
+  input: Parameters<MediaStorageAdapter['publicUrl']>[0],
+): ReturnType<MediaStorageAdapter['publicUrl']> {
+  const target = resolveTarget(context, input);
+  if (!target.ok) return Promise.resolve(target);
+  const [client, bucket, path] = target.data;
+  const url = getPublicUrl(client, bucket, path);
+  return Promise.resolve(url.ok ? { ok: true, data: { publicUrl: url.data } } : url);
+}
+
 /*** Remove one object through the canonical storage remove operation. */
 async function remove(
   context: Context,
-  input: Parameters<StoragePort['remove']>[0],
-): ReturnType<StoragePort['remove']> {
+  input: Parameters<MediaStorageAdapter['remove']>[0],
+): ReturnType<MediaStorageAdapter['remove']> {
   const target = resolveTarget(context, input);
   if (!target.ok) return target;
   const [client, bucket, path] = target.data;
@@ -96,8 +111,8 @@ async function remove(
 /*** List object metadata through the canonical storage list operation. */
 async function list(
   context: Context,
-  input: Parameters<StoragePort['list']>[0],
-): ReturnType<StoragePort['list']> {
+  input: Parameters<MediaStorageAdapter['list']>[0],
+): ReturnType<MediaStorageAdapter['list']> {
   const ready = readyContext(context);
   if (!ready.ok) return ready;
   const bucket = resolveBucket(ready.data.config, input.bucket);
@@ -127,8 +142,8 @@ async function list(
 /*** Resolve one object as a public URL or an expiring signed URL. */
 async function resolve(
   context: Context,
-  input: Parameters<StoragePort['resolve']>[0],
-): ReturnType<StoragePort['resolve']> {
+  input: Parameters<MediaStorageAdapter['resolve']>[0],
+): ReturnType<MediaStorageAdapter['resolve']> {
   const target = resolveTarget(context, input);
   if (!target.ok) return target;
   const [client, bucket, path] = target.data;
@@ -198,22 +213,6 @@ function readyContext(
   return context.config === null || context.client === null
     ? (context.error ?? error('invalid_config', 'Supabase Storage is not configured.'))
     : { ok: true, data: { config: context.config, client: context.client } };
-}
-
-/*** Validate Supabase credentials and normalize its endpoint once. */
-function normalizeConfig(
-  input: SupabaseStorageAdapterConfig,
-): StorageSuccess<Config> | StorageFailure {
-  if (input.url.trim().length === 0)
-    return error('invalid_config', 'Supabase Storage URL is required.');
-  if (input.anonKey.trim().length === 0)
-    return error('invalid_config', 'Supabase anon key is required.');
-  try {
-    const url = new URL(input.url.trim()).toString().replace(/\/+$/, '');
-    return { ok: true, data: { url, anonKey: input.anonKey.trim(), bucket: input.bucket } };
-  } catch (cause) {
-    return error('invalid_config', 'Supabase Storage URL must be a valid URL.', cause);
-  }
 }
 
 /*** Require an input bucket or use the adapter's configured default bucket. */
@@ -300,50 +299,6 @@ function readUrlCandidate(container: Record<string, unknown>, key: string): unkn
   if (key === 'publicURL') return container.publicURL;
   if (key === 'signedUrl') return container.signedUrl;
   return key === 'signedURL' ? container.signedURL : undefined;
-}
-
-/*** Translate a Supabase provider error into the portable storage result shape. */
-function providerError(operation: string, providerError: unknown): StorageFailure {
-  return error(
-    'provider_error',
-    providerMessage(providerError) ?? 'Supabase Storage returned an error.',
-    {
-      operation,
-      error: providerError,
-    },
-  );
-}
-
-/*** Preserve provider transport failures as portable storage errors. */
-function networkError(cause: unknown): StorageFailure {
-  return error('network_error', 'Unable to reach Supabase Storage.', cause);
-}
-
-/*** Construct one portable storage failure. */
-function error(code: string, message: string, cause?: unknown): StorageFailure {
-  return cause === undefined
-    ? { ok: false, error: { code, message } }
-    : { ok: false, error: { code, message, cause } };
-}
-
-/*** Extract a readable message from Supabase errors. */
-function providerMessage(value: unknown): string | undefined {
-  if (typeof value === 'string' && value.length > 0) return value;
-  if (!isRecord(value)) return undefined;
-  return [
-    value.message,
-    value.msg,
-    value.error_description,
-    value.error,
-    value.error_code,
-    value.code,
-    value.statusText,
-  ].find((candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0);
-}
-
-/*** Narrow unknown values to property records. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /*** Read an optional non-empty metadata string. */

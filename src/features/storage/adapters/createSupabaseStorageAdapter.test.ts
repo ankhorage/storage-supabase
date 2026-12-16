@@ -1,3 +1,4 @@
+import type { MediaStorageAdapter } from '@ankhorage/contracts/storage';
 import { expect, it } from 'bun:test';
 
 import {
@@ -143,4 +144,78 @@ it('returns configuration failures through the neutral port', async () => {
     error: { code: 'invalid_config', message: 'Supabase Storage URL is required.' },
   });
   expect(calls).toEqual([]);
+});
+
+it('is assignable to the canonical media storage contract and resolves public URLs', async () => {
+  const { adapter, supabase } = await createFixture();
+  const canonical: MediaStorageAdapter = adapter;
+
+  await expectResolved(
+    canonical.publicUrl({ storageId: 'primary', bucket: 'media', path: '/hero.png' }),
+    { ok: true, data: { publicUrl: 'https://cdn.example/public/media/hero.png' } },
+  );
+  expect(supabase.bucket.getPublicUrlCalls).toEqual([['hero.png']]);
+});
+
+it('does not overwrite existing objects unless upsert is requested', async () => {
+  const { adapter, supabase } = await createFixture();
+  const body = new Uint8Array([1]);
+
+  await adapter.upload({ bucket: 'media', path: 'a.png', body });
+  await adapter.upload({ bucket: 'media', path: 'b.png', body, upsert: true });
+
+  expect(supabase.bucket.uploadCalls.map(([, , options]) => options.upsert)).toEqual([
+    undefined,
+    true,
+  ]);
+});
+
+it('authorizes provider requests with the caller-scoped access token', async () => {
+  const calls: CreateClientCall[] = [];
+  mockSupabaseModule({ calls, supabase: createSupabaseClientStub() });
+  const { createSupabaseStorageAdapter } = await import('./createSupabaseStorageAdapter.js');
+  const tokens = ['caller-a', ' caller-b '];
+  createSupabaseStorageAdapter({
+    url: 'https://example.supabase.co',
+    anonKey: 'anon',
+    accessToken: () => tokens.shift() ?? '',
+  });
+
+  const { accessToken } = calls[0]?.options as { accessToken: () => Promise<string> };
+  await expectResolved(accessToken(), 'caller-a');
+  await expectResolved(accessToken(), 'caller-b');
+  await Promise.resolve().then(() =>
+    expect(accessToken()).rejects.toThrow('caller access token is unavailable'),
+  );
+  expect(calls[0]?.anonKey).toBe('anon');
+});
+
+it('accepts a static caller token and rejects an empty one without creating a client', async () => {
+  const calls: CreateClientCall[] = [];
+  mockSupabaseModule({ calls, supabase: createSupabaseClientStub() });
+  const { createSupabaseStorageAdapter } = await import('./createSupabaseStorageAdapter.js');
+
+  createSupabaseStorageAdapter({
+    url: 'https://example.supabase.co',
+    anonKey: 'a',
+    accessToken: 't',
+  });
+  const { accessToken } = calls[0]?.options as { accessToken: () => Promise<string> };
+  await expectResolved(accessToken(), 't');
+
+  const invalid = createSupabaseStorageAdapter({
+    url: 'https://example.supabase.co',
+    anonKey: 'a',
+    accessToken: ' ',
+  });
+  await expectResolved(invalid.list({ bucket: 'media' }), {
+    ok: false,
+    error: { code: 'invalid_config', message: 'Supabase caller access token must not be empty.' },
+  });
+  expect(calls).toHaveLength(1);
+});
+
+it('does not attach a caller token option when none is configured', async () => {
+  const { calls } = await createFixture();
+  expect(calls[0]?.options).not.toHaveProperty('accessToken');
 });
