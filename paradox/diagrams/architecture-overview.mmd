@@ -1,12 +1,24 @@
 graph TD
-  package__ankhorage_storage_supabase["@ankhorage/storage-supabase"]
+  package__ankhorage_storage_supabase["Ankhorage Supabase Storage"]
   entrypoint_src_index_ts["src/index.ts"]
   package__ankhorage_storage_supabase --> entrypoint_src_index_ts
   module_src_createSupabaseStorageAdapter_testSupport_ts["src/createSupabaseStorageAdapter.testSupport.ts"]
   package__ankhorage_storage_supabase -.-> module_src_createSupabaseStorageAdapter_testSupport_ts
   module_src_features_storage_adapters_createSupabaseStorageAdapter_ts["src/features/storage/adapters/createSupabaseStorageAdapter.ts"]
   package__ankhorage_storage_supabase -.-> module_src_features_storage_adapters_createSupabaseStorageAdapter_ts
+  module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_features_storage_adapters_readStorageObject_ts
+  module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_features_storage_adapters_supabaseStorageConfig_ts
   module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_types_supabaseStorage_ts
+  module_src_features_storage_adapters_readStorageObject_ts["src/features/storage/adapters/readStorageObject.ts"]
+  package__ankhorage_storage_supabase -.-> module_src_features_storage_adapters_readStorageObject_ts
+  module_src_features_storage_adapters_readStorageObject_ts --> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_storageResult_ts["src/features/storage/adapters/storageResult.ts"]
+  package__ankhorage_storage_supabase -.-> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_supabaseStorageConfig_ts["src/features/storage/adapters/supabaseStorageConfig.ts"]
+  package__ankhorage_storage_supabase -.-> module_src_features_storage_adapters_supabaseStorageConfig_ts
+  module_src_features_storage_adapters_supabaseStorageConfig_ts --> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_supabaseStorageConfig_ts --> module_src_types_supabaseStorage_ts
   module_src_index_ts["src/index.ts"]
   module_src_types_supabaseStorage_ts["src/types/supabaseStorage.ts"]
   package__ankhorage_storage_supabase -.-> module_src_types_supabaseStorage_ts

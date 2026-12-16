@@ -2,7 +2,7 @@
   {
     "name": "createSupabaseStorageAdapter",
     "title": null,
-    "description": "Create the provider-neutral storage port implemented by Supabase Storage.",
+    "description": "Create the canonical media storage adapter implemented by Supabase Storage.",
     "isReadme": false,
     "see": [],
     "security": [],
@@ -10,7 +10,7 @@
     "modulePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
     "sourceLocation": {
       "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-      "line": 28,
+      "line": 27,
       "column": 1
     },
     "exportPaths": [
@@ -21,7 +21,7 @@
     ],
     "signatures": [
       {
-        "label": "(config: SupabaseStorageAdapterConfig) => StoragePort",
+        "label": "(config: SupabaseStorageAdapterConfig) => MediaStorageAdapter & StorageReadAdapter",
         "parameters": [
           {
             "name": "config",
@@ -30,7 +30,7 @@
             "description": null
           }
         ],
-        "returnType": "StoragePort",
+        "returnType": "MediaStorageAdapter & StorageReadAdapter",
         "returnDescription": null
       }
     ],
@@ -40,7 +40,7 @@
   {
     "name": "SupabaseStorageAdapterConfig",
     "title": null,
-    "description": "Configure the credentials and optional default bucket for a Supabase storage adapter.",
+    "description": "Configure the credentials and optional default bucket for a Supabase storage adapter.\n\nWhen `accessToken` is supplied by trusted host composition, every storage request is authorized\nwith that server-verified caller token so Supabase storage RLS can enforce tenant and project\nisolation. The token, or the supplier's result, must be non-empty; the adapter never falls back to\nthe anonymous key as the caller identity and never uses a privileged service credential.",
     "isReadme": false,
     "see": [],
     "security": [],
@@ -48,7 +48,7 @@
     "modulePath": "src/types/supabaseStorage.ts",
     "sourceLocation": {
       "filePath": "src/types/supabaseStorage.ts",
-      "line": 2,
+      "line": 8,
       "column": 1
     },
     "exportPaths": [
@@ -57,6 +57,13 @@
     "relatedSymbols": [],
     "signatures": [],
     "members": [
+      {
+        "name": "accessToken",
+        "kind": "property",
+        "type": "string | (() => string | Promise<string>) | undefined",
+        "required": false,
+        "description": null
+      },
       {
         "name": "anonKey",
         "kind": "property",

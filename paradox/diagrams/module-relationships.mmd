@@ -1,6 +1,15 @@
 graph LR
   module_src_createSupabaseStorageAdapter_testSupport_ts["src/createSupabaseStorageAdapter.testSupport.ts"]
   module_src_features_storage_adapters_createSupabaseStorageAdapter_ts["src/features/storage/adapters/createSupabaseStorageAdapter.ts"]
+  module_src_features_storage_adapters_readStorageObject_ts["src/features/storage/adapters/readStorageObject.ts"]
+  module_src_features_storage_adapters_storageResult_ts["src/features/storage/adapters/storageResult.ts"]
+  module_src_features_storage_adapters_supabaseStorageConfig_ts["src/features/storage/adapters/supabaseStorageConfig.ts"]
   module_src_index_ts["src/index.ts"]
   module_src_types_supabaseStorage_ts["src/types/supabaseStorage.ts"]
+  module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_features_storage_adapters_readStorageObject_ts
+  module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_features_storage_adapters_supabaseStorageConfig_ts
   module_src_features_storage_adapters_createSupabaseStorageAdapter_ts --> module_src_types_supabaseStorage_ts
+  module_src_features_storage_adapters_readStorageObject_ts --> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_supabaseStorageConfig_ts --> module_src_features_storage_adapters_storageResult_ts
+  module_src_features_storage_adapters_supabaseStorageConfig_ts --> module_src_types_supabaseStorage_ts

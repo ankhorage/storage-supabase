@@ -3,11 +3,16 @@ sequenceDiagram
   participant participant_createContext as createContext
   participant participant_createSupabaseStorageAdapter as createSupabaseStorageAdapter
   participant participant_error as error
+  participant participant_normalizeAccessToken as normalizeAccessToken
   participant participant_normalizeConfig as normalizeConfig
   participant_createSupabaseStorageAdapter->>participant_createContext: createContext()
   participant_createContext->>participant_normalizeConfig: normalizeConfig()
   participant_normalizeConfig->>participant_error: error()
   participant_error-->>participant_normalizeConfig: return
+  participant_normalizeConfig->>participant_normalizeAccessToken: normalizeAccessToken()
+  participant_normalizeAccessToken->>participant_error: error()
+  participant_error-->>participant_normalizeAccessToken: return
+  participant_normalizeAccessToken-->>participant_normalizeConfig: return
   participant_normalizeConfig-->>participant_createContext: return
   participant_createContext->>participant_createClient: createClient()
   participant_createClient-->>participant_createContext: return

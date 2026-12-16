@@ -1,9 +1,13 @@
 {
-  "packageName": "@ankhorage/storage-supabase",
+  "packageName": "Ankhorage Supabase Storage",
   "packageId": "@ankhorage/storage-supabase",
-  "description": "Type-safe Supabase Storage adapter for uploads, listing, URL resolution, and asset metadata.",
-  "collaborators": null,
-  "donation": null,
+  "description": "Implements the provider-neutral StoragePort with Supabase Storage for upload, removal, listing, and public or signed URL resolution.",
+  "purpose": "Provide an explicit Supabase-backed storage adapter that translates provider-neutral storage operations to the Supabase Storage client.",
+  "productDocumentation": null,
+  "collaborators": true,
+  "donation": {
+    "account": "ankhorage"
+  },
   "badges": [
     {
       "id": "license",
@@ -14,7 +18,7 @@
     {
       "id": "npm",
       "label": "npm",
-      "value": "v1.0.6",
+      "value": "v1.1.0",
       "color": "cb3837"
     },
     {
@@ -62,7 +66,7 @@
   ],
   "usage": {
     "packageName": "@ankhorage/storage-supabase",
-    "command": "ankh storage-supabase --help"
+    "command": null
   },
   "usageEntries": [],
   "exampleCount": 0,
@@ -87,10 +91,49 @@
       "path": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
       "isEntrypoint": false,
       "dependencies": [
+        "src/features/storage/adapters/readStorageObject.ts",
+        "src/features/storage/adapters/storageResult.ts",
+        "src/features/storage/adapters/supabaseStorageConfig.ts",
         "src/types/supabaseStorage.ts"
       ],
       "exports": [
         "createSupabaseStorageAdapter"
+      ]
+    },
+    {
+      "path": "src/features/storage/adapters/readStorageObject.ts",
+      "isEntrypoint": false,
+      "dependencies": [
+        "src/features/storage/adapters/storageResult.ts"
+      ],
+      "exports": [
+        "DownloadableBucket",
+        "readStorageObject"
+      ]
+    },
+    {
+      "path": "src/features/storage/adapters/storageResult.ts",
+      "isEntrypoint": false,
+      "dependencies": [],
+      "exports": [
+        "error",
+        "isRecord",
+        "networkError",
+        "providerError",
+        "StorageFailure",
+        "StorageSuccess"
+      ]
+    },
+    {
+      "path": "src/features/storage/adapters/supabaseStorageConfig.ts",
+      "isEntrypoint": false,
+      "dependencies": [
+        "src/features/storage/adapters/storageResult.ts",
+        "src/types/supabaseStorage.ts"
+      ],
+      "exports": [
+        "Config",
+        "normalizeConfig"
       ]
     },
     {
@@ -115,7 +158,7 @@
     {
       "name": "createSupabaseStorageAdapter",
       "title": null,
-      "description": "Create the provider-neutral storage port implemented by Supabase Storage.",
+      "description": "Create the canonical media storage adapter implemented by Supabase Storage.",
       "isReadme": false,
       "see": [],
       "security": [],
@@ -123,7 +166,7 @@
       "modulePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 28,
+        "line": 27,
         "column": 1
       },
       "exportPaths": [
@@ -134,7 +177,7 @@
       ],
       "signatures": [
         {
-          "label": "(config: SupabaseStorageAdapterConfig) => StoragePort",
+          "label": "(config: SupabaseStorageAdapterConfig) => MediaStorageAdapter & StorageReadAdapter",
           "parameters": [
             {
               "name": "config",
@@ -143,7 +186,7 @@
               "description": null
             }
           ],
-          "returnType": "StoragePort",
+          "returnType": "MediaStorageAdapter & StorageReadAdapter",
           "returnDescription": null
         }
       ],
@@ -153,7 +196,7 @@
     {
       "name": "SupabaseStorageAdapterConfig",
       "title": null,
-      "description": "Configure the credentials and optional default bucket for a Supabase storage adapter.",
+      "description": "Configure the credentials and optional default bucket for a Supabase storage adapter.\n\nWhen `accessToken` is supplied by trusted host composition, every storage request is authorized\nwith that server-verified caller token so Supabase storage RLS can enforce tenant and project\nisolation. The token, or the supplier's result, must be non-empty; the adapter never falls back to\nthe anonymous key as the caller identity and never uses a privileged service credential.",
       "isReadme": false,
       "see": [],
       "security": [],
@@ -161,7 +204,7 @@
       "modulePath": "src/types/supabaseStorage.ts",
       "sourceLocation": {
         "filePath": "src/types/supabaseStorage.ts",
-        "line": 2,
+        "line": 8,
         "column": 1
       },
       "exportPaths": [
@@ -170,6 +213,13 @@
       "relatedSymbols": [],
       "signatures": [],
       "members": [
+        {
+          "name": "accessToken",
+          "kind": "property",
+          "type": "string | (() => string | Promise<string>) | undefined",
+          "required": false,
+          "description": null
+        },
         {
           "name": "anonKey",
           "kind": "property",
@@ -198,13 +248,24 @@
   "components": [],
   "sourceFunctions": [
     {
+      "name": "createDownloadStub",
+      "description": "Create the download portion of a bucket stub with recordable calls and responses.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/createSupabaseStorageAdapter.testSupport.ts",
+        "line": 57,
+        "column": 1
+      }
+    },
+    {
       "name": "createSupabaseClientStub",
       "description": null,
       "see": [],
       "security": [],
       "sourceLocation": {
         "filePath": "src/createSupabaseStorageAdapter.testSupport.ts",
-        "line": 52,
+        "line": 77,
         "column": 1
       }
     },
@@ -215,18 +276,18 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/createSupabaseStorageAdapter.testSupport.ts",
-        "line": 102,
+        "line": 128,
         "column": 1
       }
     },
     {
       "name": "createSupabaseStorageAdapter",
-      "description": "Create the provider-neutral storage port implemented by Supabase Storage.",
+      "description": "Create the canonical media storage adapter implemented by Supabase Storage.",
       "see": [],
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 28,
+        "line": 27,
         "column": 1
       }
     },
@@ -237,7 +298,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 39,
+        "line": 42,
         "column": 1
       }
     },
@@ -248,7 +309,18 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 53,
+        "line": 59,
+        "column": 1
+      }
+    },
+    {
+      "name": "publicUrl",
+      "description": "Resolve the stable public URL of one object through the canonical public URL operation.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
+        "line": 87,
         "column": 1
       }
     },
@@ -259,7 +331,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 84,
+        "line": 99,
         "column": 1
       }
     },
@@ -270,7 +342,18 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 103,
+        "line": 115,
+        "column": 1
+      }
+    },
+    {
+      "name": "read",
+      "description": "Read one object's complete bytes directly from the provider with the caller's authorization.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
+        "line": 146,
         "column": 1
       }
     },
@@ -281,7 +364,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 134,
+        "line": 157,
         "column": 1
       }
     },
@@ -292,7 +375,18 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 176,
+        "line": 194,
+        "column": 1
+      }
+    },
+    {
+      "name": "resolveTarget",
+      "description": "Resolve the configured client with its validated bucket and normalized object path.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
+        "line": 211,
         "column": 1
       }
     },
@@ -303,18 +397,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 193,
-        "column": 1
-      }
-    },
-    {
-      "name": "normalizeConfig",
-      "description": "Validate Supabase credentials and normalize its endpoint once.",
-      "see": [],
-      "security": [],
-      "sourceLocation": {
-        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 202,
+        "line": 224,
         "column": 1
       }
     },
@@ -325,7 +408,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 218,
+        "line": 233,
         "column": 1
       }
     },
@@ -336,7 +419,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 226,
+        "line": 241,
         "column": 1
       }
     },
@@ -347,7 +430,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 234,
+        "line": 249,
         "column": 1
       }
     },
@@ -358,7 +441,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 241,
+        "line": 256,
         "column": 1
       }
     },
@@ -369,7 +452,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 249,
+        "line": 264,
         "column": 1
       }
     },
@@ -380,7 +463,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 258,
+        "line": 273,
         "column": 1
       }
     },
@@ -391,7 +474,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 278,
+        "line": 293,
         "column": 1
       }
     },
@@ -402,7 +485,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 283,
+        "line": 298,
         "column": 1
       }
     },
@@ -413,62 +496,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 296,
-        "column": 1
-      }
-    },
-    {
-      "name": "providerError",
-      "description": "Translate a Supabase provider error into the portable storage result shape.",
-      "see": [],
-      "security": [],
-      "sourceLocation": {
-        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 304,
-        "column": 1
-      }
-    },
-    {
-      "name": "networkError",
-      "description": "Preserve provider transport failures as portable storage errors.",
-      "see": [],
-      "security": [],
-      "sourceLocation": {
-        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 316,
-        "column": 1
-      }
-    },
-    {
-      "name": "error",
-      "description": "Construct one portable storage failure.",
-      "see": [],
-      "security": [],
-      "sourceLocation": {
-        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 321,
-        "column": 1
-      }
-    },
-    {
-      "name": "providerMessage",
-      "description": "Extract a readable message from Supabase errors.",
-      "see": [],
-      "security": [],
-      "sourceLocation": {
-        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 328,
-        "column": 1
-      }
-    },
-    {
-      "name": "isRecord",
-      "description": "Narrow unknown values to property records.",
-      "see": [],
-      "security": [],
-      "sourceLocation": {
-        "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 343,
+        "line": 311,
         "column": 1
       }
     },
@@ -479,7 +507,7 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 348,
+        "line": 319,
         "column": 1
       }
     },
@@ -490,7 +518,139 @@
       "security": [],
       "sourceLocation": {
         "filePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
-        "line": 353,
+        "line": 324,
+        "column": 1
+      }
+    },
+    {
+      "name": "readStorageObject",
+      "description": "Download one object's bytes through the authorized provider client and enforce `maxBytes`.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/readStorageObject.ts",
+        "line": 18,
+        "column": 1
+      }
+    },
+    {
+      "name": "normalizeMaxBytes",
+      "description": "Validate the optional byte ceiling.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/readStorageObject.ts",
+        "line": 57,
+        "column": 1
+      }
+    },
+    {
+      "name": "exceeds",
+      "description": "Report whether a byte count is above the optional ceiling.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/readStorageObject.ts",
+        "line": 66,
+        "column": 1
+      }
+    },
+    {
+      "name": "sizeLimitExceeded",
+      "description": "Build the canonical size-limit failure without any object bytes.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/readStorageObject.ts",
+        "line": 71,
+        "column": 1
+      }
+    },
+    {
+      "name": "isNotFound",
+      "description": "Recognize Supabase's missing-object responses.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/readStorageObject.ts",
+        "line": 79,
+        "column": 1
+      }
+    },
+    {
+      "name": "providerError",
+      "description": "Translate a Supabase provider error into the portable storage result shape.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/storageResult.ts",
+        "line": 13,
+        "column": 1
+      }
+    },
+    {
+      "name": "networkError",
+      "description": "Preserve provider transport failures as portable storage errors.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/storageResult.ts",
+        "line": 25,
+        "column": 1
+      }
+    },
+    {
+      "name": "error",
+      "description": "Construct one portable storage failure.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/storageResult.ts",
+        "line": 30,
+        "column": 1
+      }
+    },
+    {
+      "name": "providerMessage",
+      "description": "Extract a readable message from Supabase errors.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/storageResult.ts",
+        "line": 37,
+        "column": 1
+      }
+    },
+    {
+      "name": "isRecord",
+      "description": "Narrow unknown values to property records.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/storageResult.ts",
+        "line": 52,
+        "column": 1
+      }
+    },
+    {
+      "name": "normalizeConfig",
+      "description": "Validate Supabase credentials and normalize its endpoint once.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/supabaseStorageConfig.ts",
+        "line": 12,
+        "column": 1
+      }
+    },
+    {
+      "name": "normalizeAccessToken",
+      "description": "Normalize the caller-scoped credential into a provider token supplier that never falls back to the anonymous key.",
+      "see": [],
+      "security": [],
+      "sourceLocation": {
+        "filePath": "src/features/storage/adapters/supabaseStorageConfig.ts",
+        "line": 38,
         "column": 1
       }
     }
@@ -501,7 +661,7 @@
       "name": "createSupabaseStorageAdapter",
       "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
       "symbolName": "createSupabaseStorageAdapter",
-      "description": "Create the provider-neutral storage port implemented by Supabase Storage.",
+      "description": "Create the canonical media storage adapter implemented by Supabase Storage.",
       "isReadme": false
     }
   ],
@@ -521,9 +681,51 @@
         "fromPath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
         "toPath": "src/types/supabaseStorage.ts",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromPath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
+        "toPath": "src/features/storage/adapters/readStorageObject.ts",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromPath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
+        "toPath": "src/features/storage/adapters/storageResult.ts",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromPath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts",
+        "toPath": "src/features/storage/adapters/supabaseStorageConfig.ts",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromPath": "src/features/storage/adapters/readStorageObject.ts",
+        "toPath": "src/features/storage/adapters/storageResult.ts",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromPath": "src/features/storage/adapters/supabaseStorageConfig.ts",
+        "toPath": "src/types/supabaseStorage.ts",
+        "sourcePath": "src/features/storage/adapters/supabaseStorageConfig.ts"
+      },
+      {
+        "fromPath": "src/features/storage/adapters/supabaseStorageConfig.ts",
+        "toPath": "src/features/storage/adapters/storageResult.ts",
+        "sourcePath": "src/features/storage/adapters/supabaseStorageConfig.ts"
       }
     ],
     "calls": [
+      {
+        "fromSymbol": "download",
+        "toSymbol": "owner",
+        "callExpression": "owner",
+        "sourcePath": "src/createSupabaseStorageAdapter.testSupport.ts"
+      },
+      {
+        "fromSymbol": "createSupabaseClientStub",
+        "toSymbol": "createDownloadStub",
+        "callExpression": "createDownloadStub",
+        "sourcePath": "src/createSupabaseStorageAdapter.testSupport.ts"
+      },
       {
         "fromSymbol": "createSupabaseStorageAdapter",
         "toSymbol": "createContext",
@@ -534,6 +736,12 @@
         "fromSymbol": "upload",
         "toSymbol": "upload",
         "callExpression": "upload",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromSymbol": "publicUrl",
+        "toSymbol": "publicUrl",
+        "callExpression": "publicUrl",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
@@ -555,6 +763,12 @@
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
+        "fromSymbol": "read",
+        "toSymbol": "read",
+        "callExpression": "read",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
         "fromSymbol": "createContext",
         "toSymbol": "normalizeConfig",
         "callExpression": "normalizeConfig",
@@ -568,20 +782,8 @@
       },
       {
         "fromSymbol": "upload",
-        "toSymbol": "readyContext",
-        "callExpression": "readyContext",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
-      },
-      {
-        "fromSymbol": "upload",
-        "toSymbol": "resolveBucket",
-        "callExpression": "resolveBucket",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
-      },
-      {
-        "fromSymbol": "upload",
-        "toSymbol": "resolvePath",
-        "callExpression": "resolvePath",
+        "toSymbol": "resolveTarget",
+        "callExpression": "resolveTarget",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
@@ -609,21 +811,21 @@
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
-        "fromSymbol": "remove",
-        "toSymbol": "readyContext",
-        "callExpression": "readyContext",
+        "fromSymbol": "publicUrl",
+        "toSymbol": "resolveTarget",
+        "callExpression": "resolveTarget",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromSymbol": "publicUrl",
+        "toSymbol": "getPublicUrl",
+        "callExpression": "getPublicUrl",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
         "fromSymbol": "remove",
-        "toSymbol": "resolveBucket",
-        "callExpression": "resolveBucket",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
-      },
-      {
-        "fromSymbol": "remove",
-        "toSymbol": "resolvePath",
-        "callExpression": "resolvePath",
+        "toSymbol": "resolveTarget",
+        "callExpression": "resolveTarget",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
@@ -681,21 +883,21 @@
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
-        "fromSymbol": "resolve",
-        "toSymbol": "readyContext",
-        "callExpression": "readyContext",
+        "fromSymbol": "read",
+        "toSymbol": "resolveTarget",
+        "callExpression": "resolveTarget",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromSymbol": "read",
+        "toSymbol": "readStorageObject",
+        "callExpression": "readStorageObject",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
         "fromSymbol": "resolve",
-        "toSymbol": "resolveBucket",
-        "callExpression": "resolveBucket",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
-      },
-      {
-        "fromSymbol": "resolve",
-        "toSymbol": "resolvePath",
-        "callExpression": "resolvePath",
+        "toSymbol": "resolveTarget",
+        "callExpression": "resolveTarget",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
@@ -753,13 +955,25 @@
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
-        "fromSymbol": "readyContext",
-        "toSymbol": "error",
-        "callExpression": "error",
+        "fromSymbol": "resolveTarget",
+        "toSymbol": "readyContext",
+        "callExpression": "readyContext",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
-        "fromSymbol": "normalizeConfig",
+        "fromSymbol": "resolveTarget",
+        "toSymbol": "resolveBucket",
+        "callExpression": "resolveBucket",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromSymbol": "resolveTarget",
+        "toSymbol": "resolvePath",
+        "callExpression": "resolvePath",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromSymbol": "readyContext",
         "toSymbol": "error",
         "callExpression": "error",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
@@ -831,34 +1045,129 @@
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "normalizeMaxBytes",
+        "callExpression": "normalizeMaxBytes",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "download",
+        "callExpression": "bucketApi.download",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "isNotFound",
+        "callExpression": "isNotFound",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "error",
+        "callExpression": "error",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "providerError",
+        "callExpression": "providerError",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "exceeds",
+        "callExpression": "exceeds",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "sizeLimitExceeded",
+        "callExpression": "sizeLimitExceeded",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "readStorageObject",
+        "toSymbol": "networkError",
+        "callExpression": "networkError",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "normalizeMaxBytes",
+        "toSymbol": "error",
+        "callExpression": "error",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "sizeLimitExceeded",
+        "toSymbol": "error",
+        "callExpression": "error",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
+        "fromSymbol": "isNotFound",
+        "toSymbol": "isRecord",
+        "callExpression": "isRecord",
+        "sourcePath": "src/features/storage/adapters/readStorageObject.ts"
+      },
+      {
         "fromSymbol": "providerError",
         "toSymbol": "error",
         "callExpression": "error",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+        "sourcePath": "src/features/storage/adapters/storageResult.ts"
       },
       {
         "fromSymbol": "providerError",
         "toSymbol": "providerMessage",
         "callExpression": "providerMessage",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+        "sourcePath": "src/features/storage/adapters/storageResult.ts"
       },
       {
         "fromSymbol": "networkError",
         "toSymbol": "error",
         "callExpression": "error",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+        "sourcePath": "src/features/storage/adapters/storageResult.ts"
       },
       {
         "fromSymbol": "providerMessage",
         "toSymbol": "isRecord",
         "callExpression": "isRecord",
-        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+        "sourcePath": "src/features/storage/adapters/storageResult.ts"
+      },
+      {
+        "fromSymbol": "normalizeConfig",
+        "toSymbol": "error",
+        "callExpression": "error",
+        "sourcePath": "src/features/storage/adapters/supabaseStorageConfig.ts"
+      },
+      {
+        "fromSymbol": "normalizeConfig",
+        "toSymbol": "normalizeAccessToken",
+        "callExpression": "normalizeAccessToken",
+        "sourcePath": "src/features/storage/adapters/supabaseStorageConfig.ts"
+      },
+      {
+        "fromSymbol": "normalizeAccessToken",
+        "toSymbol": "error",
+        "callExpression": "error",
+        "sourcePath": "src/features/storage/adapters/supabaseStorageConfig.ts"
+      },
+      {
+        "fromSymbol": "data",
+        "toSymbol": "supply",
+        "callExpression": "supply",
+        "sourcePath": "src/features/storage/adapters/supabaseStorageConfig.ts"
       }
     ],
     "typeReferences": [
       {
         "fromSymbol": "createSupabaseStorageAdapter",
-        "toType": "StoragePort",
+        "toType": "MediaStorageAdapter",
+        "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
+      },
+      {
+        "fromSymbol": "createSupabaseStorageAdapter",
+        "toType": "StorageReadAdapter",
         "sourcePath": "src/features/storage/adapters/createSupabaseStorageAdapter.ts"
       },
       {
