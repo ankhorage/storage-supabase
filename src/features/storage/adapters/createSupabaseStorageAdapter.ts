@@ -1,7 +1,9 @@
 import type { MediaStorageAdapter } from '@ankhorage/contracts/storage';
+import type { StorageReadAdapter } from '@ankhorage/contracts/storage-read';
 import { createClient } from '@supabase/supabase-js';
 
 import type { SupabaseStorageAdapterConfig } from '../../../types/supabaseStorage.js';
+import { readStorageObject } from './readStorageObject.js';
 import {
   error,
   isRecord,
@@ -24,7 +26,7 @@ const DEFAULT_SIGNED_URL_EXPIRY_SECONDS = 900;
 /*** Create the canonical media storage adapter implemented by Supabase Storage. */
 export function createSupabaseStorageAdapter(
   config: SupabaseStorageAdapterConfig,
-): MediaStorageAdapter {
+): MediaStorageAdapter & StorageReadAdapter {
   const context = createContext(config);
   return {
     upload: (input) => upload(context, input),
@@ -32,6 +34,7 @@ export function createSupabaseStorageAdapter(
     remove: (input) => remove(context, input),
     list: (input) => list(context, input),
     resolve: (input) => resolve(context, input),
+    read: (input) => read(context, input),
   };
 }
 
@@ -137,6 +140,17 @@ async function list(
   } catch (error) {
     return networkError(error);
   }
+}
+
+/*** Read one object's complete bytes directly from the provider with the caller's authorization. */
+function read(
+  context: Context,
+  input: Parameters<StorageReadAdapter['read']>[0],
+): ReturnType<StorageReadAdapter['read']> {
+  const target = resolveTarget(context, input);
+  if (!target.ok) return Promise.resolve(target);
+  const [client, bucket, path] = target.data;
+  return readStorageObject(client.storage.from(bucket), { bucket, path }, input);
 }
 
 /*** Resolve one object as a public URL or an expiring signed URL. */

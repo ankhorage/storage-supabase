@@ -219,3 +219,87 @@ it('does not attach a caller token option when none is configured', async () => 
   const { calls } = await createFixture();
   expect(calls[0]?.options).not.toHaveProperty('accessToken');
 });
+
+it('reads complete object bytes directly with the neutral storage identity', async () => {
+  const { adapter, supabase } = await createFixture();
+
+  await expectResolved(adapter.read({ storageId: 'primary', bucket: 'media', path: '/hero.png' }), {
+    ok: true,
+    data: {
+      storageId: 'primary',
+      bucket: 'media',
+      path: 'hero.png',
+      body: new Uint8Array([1, 2, 3]),
+      sizeBytes: 3,
+      contentType: 'image/png',
+    },
+  });
+  expect(supabase.fromCalls).toEqual(['media']);
+  expect(supabase.bucket.downloadCalls).toEqual(['hero.png']);
+  expect(supabase.bucket.createSignedUrlCalls).toEqual([]);
+  expect(supabase.bucket.getPublicUrlCalls).toEqual([]);
+});
+
+it('allows an object exactly at maxBytes and rejects a larger one without partial bytes', async () => {
+  const { adapter } = await createFixture();
+
+  const exact = await adapter.read({ bucket: 'media', path: 'hero.png', maxBytes: 3 });
+  expect(exact.ok).toBe(true);
+  await expectResolved(adapter.read({ bucket: 'media', path: 'hero.png', maxBytes: 2 }), {
+    ok: false,
+    error: {
+      code: 'size_limit_exceeded',
+      message: 'Storage object exceeds the requested maximum of 2 bytes.',
+    },
+  });
+});
+
+it('rejects an invalid maxBytes before contacting the provider', async () => {
+  const { adapter, supabase } = await createFixture();
+
+  const result = await adapter.read({ bucket: 'media', path: 'hero.png', maxBytes: -1 });
+  expect(result).toMatchObject({ ok: false, error: { code: 'validation_error' } });
+  expect(supabase.bucket.downloadCalls).toEqual([]);
+});
+
+it('maps missing objects to not_found and other provider failures to provider_error', async () => {
+  const { adapter, supabase } = await createFixture();
+
+  supabase.bucket.downloadResponse = {
+    data: null,
+    error: { message: 'Object not found', status: 400, statusCode: '404' },
+  };
+  expect(await adapter.read({ bucket: 'media', path: 'gone.png' })).toMatchObject({
+    ok: false,
+    error: { code: 'not_found' },
+  });
+
+  supabase.bucket.downloadResponse = {
+    data: null,
+    error: { message: 'denied', status: 403, statusCode: '403' },
+  };
+  expect(await adapter.read({ bucket: 'media', path: 'hero.png' })).toMatchObject({
+    ok: false,
+    error: { code: 'provider_error', message: 'denied' },
+  });
+
+  supabase.bucket.downloadThrows = new Error('offline');
+  expect(await adapter.read({ bucket: 'media', path: 'hero.png' })).toMatchObject({
+    ok: false,
+    error: { code: 'network_error' },
+  });
+});
+
+it('returns configuration failures from read without contacting the provider', async () => {
+  const calls: CreateClientCall[] = [];
+  const supabase = createSupabaseClientStub();
+  mockSupabaseModule({ calls, supabase });
+  const { createSupabaseStorageAdapter } = await import('./createSupabaseStorageAdapter.js');
+  const adapter = createSupabaseStorageAdapter({ url: '', anonKey: '' });
+
+  await expectResolved(adapter.read({ bucket: 'media', path: 'hero.png' }), {
+    ok: false,
+    error: { code: 'invalid_config', message: 'Supabase Storage URL is required.' },
+  });
+  expect(supabase.bucket.downloadCalls).toEqual([]);
+});

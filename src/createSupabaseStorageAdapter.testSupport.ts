@@ -29,6 +29,10 @@ interface BucketApiStub {
   listResponse: ProviderResponse;
   signedUrlResponse: ProviderResponse;
   removeThrows: Error | null;
+  downloadCalls: string[];
+  downloadResponse: ProviderResponse;
+  downloadThrows: Error | null;
+  download(path: string): Promise<ProviderResponse>;
   upload(
     path: string,
     body: Uint8Array,
@@ -49,6 +53,27 @@ export interface SupabaseClientStub {
   storage: { from(bucket: string): BucketApiStub };
 }
 
+/*** Create the download portion of a bucket stub with recordable calls and responses. */
+function createDownloadStub(
+  owner: () => BucketApiStub,
+): Pick<BucketApiStub, 'downloadCalls' | 'downloadResponse' | 'downloadThrows' | 'download'> {
+  return {
+    downloadCalls: [],
+    downloadResponse: {
+      data: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
+      error: null,
+    },
+    downloadThrows: null,
+    download(path) {
+      const bucket = owner();
+      bucket.downloadCalls.push(path);
+      return bucket.downloadThrows === null
+        ? Promise.resolve(bucket.downloadResponse)
+        : Promise.reject(bucket.downloadThrows);
+    },
+  };
+}
+
 export function createSupabaseClientStub(): SupabaseClientStub {
   const fromCalls: string[] = [];
   let currentBucket = '';
@@ -63,6 +88,7 @@ export function createSupabaseClientStub(): SupabaseClientStub {
     listResponse: { data: [], error: null },
     signedUrlResponse: { data: { signedUrl: 'https://signed.example/hero.png' }, error: null },
     removeThrows: null,
+    ...createDownloadStub(() => bucket),
     upload(path, body, options) {
       bucket.uploadCalls.push([path, body, options]);
       return Promise.resolve(bucket.uploadResponse);
