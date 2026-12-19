@@ -5,7 +5,7 @@
     "": {
       "name": "@ankhorage/storage-supabase",
       "dependencies": {
-        "@ankhorage/contracts": "^29.16.0",
+        "@ankhorage/contracts": "^29.17.0",
         "@supabase/supabase-js": "^2.120.1",
       },
       "devDependencies": {
