@@ -1,5 +1,11 @@
 # @ankhorage/supabase-storage
 
+## 1.1.26
+
+### Patch Changes
+
+- ed0fe3e: Update dependencies: `@supabase/supabase-js`.
+
 ## 1.1.25
 
 ### Patch Changes
