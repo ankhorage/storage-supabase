@@ -1,5 +1,11 @@
 # @ankhorage/supabase-storage
 
+## 1.1.30
+
+### Patch Changes
+
+- b589008: Update dependencies: `@ankhorage/contracts`.
+
 ## 1.1.29
 
 ### Patch Changes
