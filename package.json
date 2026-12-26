@@ -25,7 +25,7 @@
     "typescript"
   ],
   "dependencies": {
-    "@ankhorage/contracts": "^30.2.0",
+    "@ankhorage/contracts": "^31.3.0",
     "@supabase/supabase-js": "^2.121.0"
   },
   "files": [
